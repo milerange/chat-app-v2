@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat + DM App</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+<style>
+body {
+  font-family: Arial;
+  background:#111;
+  color:white;
+  margin:0;
+  display:flex;
+  justify-content:center;
+}
+
+.app {
+  width:100%;
+  max-width:450px;
+  min-height:100vh;
+  background:#1c1c1c;
+  display:flex;
+  flex-direction:column;
+  border-left:1px solid #333;
+  border-right:1px solid #333;
+}
+
+.box {
+  padding:10px;
+  border-bottom:1px solid #333;
+}
+
+input {
+  width:100%;
+  padding:12px;
+  margin:5px 0;
+  border:1px solid #333;
+  background:#111;
+  color:white;
+  border-radius:6px;
+}
+
+button {
+  width:100%;
+  padding:12px;
+  margin:5px 0;
+  background:#e10600;
+  border:none;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+  border-radius:6px;
+}
+
+.chat {
+  flex:1;
+  overflow-y:auto;
+  background:#181818;
+  padding:10px;
+}
+
+.msg {
+  margin:6px 0;
+}
+
+.user {
+  color:#ff4d4d;
+}
+
+.dm {
+  color:#ffd700;
+}
+
+.emojiBox {
+  display:none;
+  background:#2a2a2a;
+  padding:10px;
+  border-radius:6px;
+}
+
+.emojiBox span {
+  font-size:22px;
+  margin:6px;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<!-- USER -->
+<div class="box">
+<h3>Enter Username</h3>
+<input id="name" placeholder="Your name">
+</div>
+
+<!-- DM INPUT -->
+<div class="box">
+<h3>Private Message</h3>
+<input id="dmTo" placeholder="Send DM to username">
+</div>
+
+<!-- CHAT -->
+<div class="chat" id="chat"></div>
+
+<!-- INPUT -->
+<div class="box">
+<input id="msg" placeholder="Type message">
+
+<button onclick="toggleEmoji()">😀 Emojis</button>
+
+<div class="emojiBox" id="emojiBox">
+  <span onclick="addEmoji('😀')">😀</span>
+  <span onclick="addEmoji('😂')">😂</span>
+  <span onclick="addEmoji('🔥')">🔥</span>
+  <span onclick="addEmoji('👍')">👍</span>
+  <span onclick="addEmoji('💀')">💀</span>
+</div>
+
+<button onclick="sendMsg()">Send</button>
+</div>
+
+</div>
+
+<script>
+
+/* FIREBASE */
+const firebaseConfig = {
+  apiKey: "YOUR_KEY",
+  authDomain: "YOUR_DOMAIN",
+  projectId: "YOUR_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+/* SEND MESSAGE (GLOBAL OR DM) */
+function sendMsg(){
+  const name = document.getElementById("name").value;
+  const msg = document.getElementById("msg").value;
+  const dmTo = document.getElementById("dmTo").value;
+
+  if(!name || !msg) return;
+
+  db.collection("messages").add({
+    user: name,
+    text: msg,
+    dmTo: dmTo || null,
+    time: Date.now()
+  });
+
+  msg.value = "";
+}
+
+/* REAL-TIME CHAT */
+db.collection("messages")
+.orderBy("time")
+.onSnapshot(snapshot=>{
+  chat.innerHTML = "";
+
+  snapshot.forEach(doc=>{
+    const m = doc.data();
+
+    const isDM = m.dmTo;
+
+    chat.innerHTML += `
+      <div class="msg ${isDM ? 'dm' : 'user'}">
+        <b>${m.user}${isDM ? ' (DM → ' + m.dmTo + ')' : ''}:</b> ${m.text}
+      </div>
+    `;
+  });
+
+  chat.scrollTop = chat.scrollHeight;
+});
+
+/* EMOJI */
+function toggleEmoji(){
+  let box = document.getElementById("emojiBox");
+  box.style.display = box.style.display === "block" ? "none" : "block";
+}
+
+function addEmoji(e){
+  document.getElementById("msg").value += e;
+}
+
+</script>
+
+</body>
+</html>
